@@ -86,30 +86,37 @@ export const programController = createCrudHandlers(
   }
 );
 
-export const planController = createCrudHandlers(
-  store.plans,
-  ['name', 'tagline', 'monthlyPrice', 'quarterlyPrice', 'annualPrice', 'currency', 'badge', 'featured', 'features', 'limits'],
-  'Membership plan',
-  {
-    normalize(data) {
-      for (const key of ['monthlyPrice', 'quarterlyPrice', 'annualPrice']) {
-        if (data[key] !== undefined) data[key] = Math.max(0, Number(data[key]) || 0);
-      }
-      if (typeof data.features === 'string') {
-        data.features = data.features.split('\n').map((s) => s.trim()).filter(Boolean);
-      }
-      if (data.featured !== undefined) data.featured = Boolean(data.featured);
-      if (data.limits && typeof data.limits === 'object') {
-        data.limits = {
-          classesPerWeek: String(data.limits.classesPerWeek || 'Unlimited').trim(),
-          personalTraining: String(data.limits.personalTraining || 'None').trim(),
-          guestPasses: String(data.limits.guestPasses || '0 / month').trim(),
-          recoveryAccess: String(data.limits.recoveryAccess || 'No').trim(),
-        };
-      }
-    },
-  }
-);
+export const planController = {
+  ...createCrudHandlers(
+    store.plans,
+    ['name', 'tagline', 'monthlyPrice', 'quarterlyPrice', 'annualPrice', 'currency', 'badge', 'featured', 'features', 'limits'],
+    'Membership plan',
+    {
+      normalize(data) {
+        for (const key of ['monthlyPrice', 'quarterlyPrice', 'annualPrice']) {
+          if (data[key] !== undefined) data[key] = Math.max(0, Number(data[key]) || 0);
+        }
+        if (typeof data.features === 'string') {
+          data.features = data.features.split('\n').map((s) => s.trim()).filter(Boolean);
+        }
+        if (data.featured !== undefined) data.featured = Boolean(data.featured);
+        if (data.limits && typeof data.limits === 'object') {
+          data.limits = {
+            classesPerWeek: String(data.limits.classesPerWeek || 'Unlimited').trim(),
+            personalTraining: String(data.limits.personalTraining || 'None').trim(),
+            guestPasses: String(data.limits.guestPasses || '0 / month').trim(),
+            recoveryAccess: String(data.limits.recoveryAccess || 'No').trim(),
+          };
+        }
+      },
+    }
+  ),
+  async list(_req, res) {
+    const items = await store.plans.list();
+    items.sort((a, b) => Number(a.monthlyPrice || 0) - Number(b.monthlyPrice || 0));
+    return res.json({ success: true, data: items });
+  },
+};
 
 export const trainerController = createCrudHandlers(
   store.trainers,

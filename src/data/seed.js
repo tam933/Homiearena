@@ -1,6 +1,6 @@
 import bcrypt from 'bcryptjs';
 
-// Uses local high-resolution images in frontend/public/images/ with verified Unsplash fallbacks
+// Uses 100% local high-resolution images in frontend/public/images/ so every image works offline and instantly
 export const IMAGES = {
   hero: '/images/hero-gym.jpg',
   facility: '/images/facility-turf.jpg',
@@ -8,21 +8,21 @@ export const IMAGES = {
   hiit: '/images/facility-turf.jpg',
   combat: '/images/program-combat.jpg',
   mobility: '/images/program-recovery.jpg',
-  personal: 'https://images.unsplash.com/photo-1571019614242-c5c5dee9f50b?auto=format&fit=crop&w=1200&q=80',
-  conditioning: 'https://images.unsplash.com/photo-1599058917212-d750089bc07e?auto=format&fit=crop&w=1200&q=80',
+  personal: '/images/program-personal.jpg',
+  conditioning: '/images/program-conditioning.jpg',
   trainer1: '/images/trainer-male-1.jpg',
-  trainer2: 'https://images.unsplash.com/photo-1594381898411-846e7d193883?auto=format&fit=crop&w=900&q=80',
+  trainer2: '/images/trainer-female-1.jpg',
   trainer3: '/images/trainer-male-2.jpg',
-  trainer4: 'https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?auto=format&fit=crop&w=900&q=80',
+  trainer4: '/images/trainer-female-2.jpg',
   gallery1: '/images/hero-gym.jpg',
   gallery2: '/images/facility-turf.jpg',
   gallery3: '/images/program-combat.jpg',
   gallery4: '/images/program-strength.jpg',
   gallery5: '/images/program-recovery.jpg',
-  gallery6: 'https://images.unsplash.com/photo-1576678927484-cc907957088c?auto=format&fit=crop&w=1200&q=80',
-  gallery7: 'https://images.unsplash.com/photo-1518310383802-640c2de311b2?auto=format&fit=crop&w=1200&q=80',
-  gallery8: 'https://images.unsplash.com/photo-1558611848-73f7eb4001a1?auto=format&fit=crop&w=1200&q=80',
-  gallery9: 'https://images.unsplash.com/photo-1581009146145-b5ef050c2e1e?auto=format&fit=crop&w=1200&q=80',
+  gallery6: '/images/gallery-late-night.jpg',
+  gallery7: '/images/gallery-mobility-sunday.jpg',
+  gallery8: '/images/gallery-cardio-room.jpg',
+  gallery9: '/images/gallery-iron-chalk.jpg',
 };
 
 export async function buildSeedData() {
