@@ -217,7 +217,8 @@ function buildContactHtml(contact) {
             <td style="padding:26px;">
               <h1 style="margin:0 0 16px;font-size:20px;font-weight:700;color:#0a0b0d;">${safeSubject}</h1>
               <table role="presentation" width="100%" cellspacing="0" cellpadding="6" style="background-color:#f9f8f5;border:1px solid #ece9e2;border-radius:10px;font-size:14px;margin-bottom:18px;">
-                <tr><td style="color:#6f7682;width:90px;"><strong>Name:</strong></td><td style="color:#111318;">${safeName}</td></tr>
+                <tr><td style="color:#6f7682;width:110px;"><strong>Purpose:</strong></td><td style="color:#111318;"><strong>${safeSubject}</strong></td></tr>
+                <tr><td style="color:#6f7682;"><strong>Name:</strong></td><td style="color:#111318;">${safeName}</td></tr>
                 <tr><td style="color:#6f7682;"><strong>Email:</strong></td><td style="color:#111318;">${safeEmail}</td></tr>
                 <tr><td style="color:#6f7682;"><strong>Phone:</strong></td><td style="color:#111318;">${safePhone}</td></tr>
                 <tr><td style="color:#6f7682;"><strong>Time:</strong></td><td style="color:#111318;">${submittedAt} IST</td></tr>
@@ -243,7 +244,7 @@ function buildContactText(contact) {
   return [
     'New website inquiry on HomieArena',
     '',
-    `Subject: ${contact.subject}`,
+    `Purpose / Subject: ${contact.subject}`,
     `Name: ${contact.name}`,
     `Email: ${contact.email}`,
     `Phone: ${contact.phone || 'Not provided'}`,

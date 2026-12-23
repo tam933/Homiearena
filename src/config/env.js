@@ -45,6 +45,12 @@ if (!isProd) {
   }
 }
 
+const smtpUser = (process.env.SMTP_USER || '').trim();
+const smtpHost = (
+  process.env.SMTP_HOST ||
+  (smtpUser.toLowerCase().endsWith('@gmail.com') ? 'smtp.gmail.com' : '')
+).trim();
+
 export const env = {
   isProd,
   isVercel,
@@ -62,17 +68,17 @@ export const env = {
   contactNotifyEmail: (
     process.env.CONTACT_NOTIFY_EMAIL ||
     process.env.SMTP_FROM ||
-    process.env.SMTP_USER ||
+    smtpUser ||
     'aryansinger435@gmail.com'
   ).trim(),
   smtp: {
-    host: (process.env.SMTP_HOST || '').trim(),
+    host: smtpHost,
     port: Number(process.env.SMTP_PORT) || 587,
     secure: String(process.env.SMTP_SECURE || '').toLowerCase() === 'true' || Number(process.env.SMTP_PORT) === 465,
-    user: (process.env.SMTP_USER || '').trim(),
+    user: smtpUser,
     pass: (process.env.SMTP_PASS || '').replace(/\s+/g, ''),
-    from: (process.env.SMTP_FROM || process.env.SMTP_USER || '').trim(),
+    from: (process.env.SMTP_FROM || smtpUser).trim(),
     fromName: (process.env.SMTP_FROM_NAME || 'HomieArena Security').trim(),
-    replyTo: (process.env.SMTP_REPLY_TO || process.env.SMTP_FROM || process.env.SMTP_USER || '').trim(),
+    replyTo: (process.env.SMTP_REPLY_TO || process.env.SMTP_FROM || smtpUser).trim(),
   },
 };
