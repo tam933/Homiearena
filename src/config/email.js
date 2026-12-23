@@ -16,7 +16,17 @@ export function getEmailStatus() {
     port: env.smtp.port,
     from: env.smtp.from || null,
     fromName: env.smtp.fromName,
+    notifyEmail: env.contactNotifyEmail || null,
   };
+}
+
+function escapeHtml(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
 }
 
 function getTransporter() {
@@ -27,6 +37,9 @@ function getTransporter() {
     host: env.smtp.host,
     port: env.smtp.port,
     secure: env.smtp.secure,
+    connectionTimeout: 10000,
+    greetingTimeout: 10000,
+    socketTimeout: 15000,
     auth: {
       user: env.smtp.user,
       pass: env.smtp.pass,
@@ -172,4 +185,101 @@ export async function sendTestEmail(to) {
   });
 
   return { messageId: info.messageId, to };
+}
+
+function buildContactHtml(contact) {
+  const safeName = escapeHtml(contact.name);
+  const safeEmail = escapeHtml(contact.email);
+  const safePhone = escapeHtml(contact.phone || 'Not provided');
+  const safeSubject = escapeHtml(contact.subject);
+  const safeMessage = escapeHtml(contact.message).replace(/\r?\n/g, '<br />');
+  const submittedAt = escapeHtml(new Date(contact.createdAt || Date.now()).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }));
+
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>New Website Inquiry - HomieArena</title>
+</head>
+<body style="margin:0;padding:0;background-color:#f4f2ed;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#111318;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#f4f2ed;padding:28px 16px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;background-color:#ffffff;border-radius:14px;border:1px solid #e5e2db;overflow:hidden;">
+          <tr>
+            <td style="background-color:#0a0b0d;padding:20px 26px;">
+              <span style="font-size:19px;font-weight:800;letter-spacing:1px;color:#ffffff;text-transform:uppercase;">Homie<span style="color:#ff5420;">Arena</span></span>
+              <span style="float:right;font-size:12px;color:#c8cfd9;padding-top:4px;">New Inquiry</span>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:26px;">
+              <h1 style="margin:0 0 16px;font-size:20px;font-weight:700;color:#0a0b0d;">${safeSubject}</h1>
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="6" style="background-color:#f9f8f5;border:1px solid #ece9e2;border-radius:10px;font-size:14px;margin-bottom:18px;">
+                <tr><td style="color:#6f7682;width:90px;"><strong>Name:</strong></td><td style="color:#111318;">${safeName}</td></tr>
+                <tr><td style="color:#6f7682;"><strong>Email:</strong></td><td style="color:#111318;">${safeEmail}</td></tr>
+                <tr><td style="color:#6f7682;"><strong>Phone:</strong></td><td style="color:#111318;">${safePhone}</td></tr>
+                <tr><td style="color:#6f7682;"><strong>Time:</strong></td><td style="color:#111318;">${submittedAt} IST</td></tr>
+              </table>
+              <p style="margin:0 0 8px;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:#6f7682;">Message</p>
+              <div style="padding:14px 16px;background-color:#ffffff;border:1px solid #e5e2db;border-radius:10px;font-size:14px;line-height:1.6;color:#22262f;">
+                ${safeMessage}
+              </div>
+              <p style="margin:18px 0 0;font-size:12px;color:#6f7682;">
+                Hit <strong>Reply</strong> to respond directly to ${safeName} (${safeEmail}).
+              </p>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
+}
+
+function buildContactText(contact) {
+  return [
+    'New website inquiry on HomieArena',
+    '',
+    `Subject: ${contact.subject}`,
+    `Name: ${contact.name}`,
+    `Email: ${contact.email}`,
+    `Phone: ${contact.phone || 'Not provided'}`,
+    '',
+    'Message:',
+    contact.message,
+  ].join('\n');
+}
+
+export async function sendContactNotificationEmail(contact) {
+  const recipient = env.contactNotifyEmail;
+  if (!recipient || !isSmtpConfigured()) {
+    console.warn(
+      `[CONTACT][EMAIL-SKIPPED] SMTP not fully configured (need SMTP_HOST, SMTP_USER, SMTP_PASS, SMTP_FROM). Inquiry from ${contact.email} was saved to DB only.`
+    );
+    return {
+      sent: false,
+      deliveryMode: 'smtp-not-configured',
+    };
+  }
+
+  const transporter = getTransporter();
+  const domainPart = env.smtp.from.includes('@') ? env.smtp.from.split('@')[1] : 'homiearena.com';
+  const info = await transporter.sendMail({
+    from: `"${env.smtp.fromName}" <${env.smtp.from}>`,
+    to: recipient,
+    replyTo: contact.email,
+    subject: `[HomieArena Inquiry] ${String(contact.subject || 'New message').replace(/[\r\n]+/g, ' ').slice(0, 120)}`,
+    text: buildContactText(contact),
+    html: buildContactHtml(contact),
+    messageId: `<contact-${crypto.randomUUID()}@${domainPart}>`,
+  });
+
+  return {
+    sent: true,
+    deliveryMode: 'smtp',
+    messageId: info.messageId,
+  };
 }

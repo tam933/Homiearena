@@ -59,12 +59,18 @@ export const env = {
   dataDir: isVercel ? path.join('/tmp', 'homiearena-data') : path.join(ROOT_DIR, 'src', 'data'),
   razorpayKeyId: process.env.RAZORPAY_KEY_ID || '',
   razorpayKeySecret: process.env.RAZORPAY_KEY_SECRET || '',
+  contactNotifyEmail: (
+    process.env.CONTACT_NOTIFY_EMAIL ||
+    process.env.SMTP_FROM ||
+    process.env.SMTP_USER ||
+    'aryansinger435@gmail.com'
+  ).trim(),
   smtp: {
     host: (process.env.SMTP_HOST || '').trim(),
     port: Number(process.env.SMTP_PORT) || 587,
     secure: String(process.env.SMTP_SECURE || '').toLowerCase() === 'true' || Number(process.env.SMTP_PORT) === 465,
     user: (process.env.SMTP_USER || '').trim(),
-    pass: (process.env.SMTP_PASS || '').trim(),
+    pass: (process.env.SMTP_PASS || '').replace(/\s+/g, ''),
     from: (process.env.SMTP_FROM || process.env.SMTP_USER || '').trim(),
     fromName: (process.env.SMTP_FROM_NAME || 'HomieArena Security').trim(),
     replyTo: (process.env.SMTP_REPLY_TO || process.env.SMTP_FROM || process.env.SMTP_USER || '').trim(),

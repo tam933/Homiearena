@@ -1,3 +1,4 @@
+import { sendContactNotificationEmail } from '../config/email.js';
 import { store } from '../data/store.js';
 
 export async function submitContact(req, res) {
@@ -10,9 +11,20 @@ export async function submitContact(req, res) {
     status: 'New',
   });
 
+  let emailNotified = false;
+  try {
+    const result = await sendContactNotificationEmail(record);
+    emailNotified = Boolean(result?.sent);
+  } catch (err) {
+    console.error('[CONTACT][EMAIL-ERROR]', err?.code || '', err?.message || err);
+  }
+
   return res.status(201).json({
     success: true,
-    message: 'Thanks for reaching out! Our team will reply within 24 hours.',
+    message: emailNotified
+      ? 'Thanks for reaching out! Your message has been emailed to our team.'
+      : 'Thanks for reaching out! Your message has been saved for our team.',
+    emailNotified,
     data: record,
   });
 }
