@@ -1,3 +1,5 @@
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import compression from 'compression';
 import cookieParser from 'cookie-parser';
 import cors from 'cors';
@@ -20,7 +22,7 @@ import trainerRoutes from './src/routes/trainerRoutes.js';
 
 const app = express();
 
-// Trust first proxy when deployed behind Nginx/Render/Railway
+// Trust first proxy when deployed behind Nginx/Render/Railway/Vercel
 app.set('trust proxy', 1);
 
 // Security HTTP headers
@@ -37,10 +39,13 @@ const isLocalDevOrigin = (origin) =>
 app.use(
   cors({
     origin(origin, callback) {
-      if (!origin || env.allowedOrigins.includes(origin) || isLocalDevOrigin(origin)) {
+      const normalized = origin ? origin.replace(/\/+$/, '') : '';
+      if (!normalized || env.allowedOrigins.includes(normalized) || isLocalDevOrigin(normalized)) {
         return callback(null, true);
       }
-      return callback(new Error(`Origin not allowed by CORS: ${origin}`));
+      const corsErr = new Error(`Origin not allowed by CORS: ${origin}`);
+      corsErr.statusCode = 403;
+      return callback(corsErr);
     },
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
@@ -56,8 +61,43 @@ app.use(cookieParser());
 // Serve safely uploaded gallery images
 app.use('/uploads', express.static(env.uploadsDir, { fallthrough: true, index: false }));
 
+let initPromise = null;
+
+export async function ensureInitialized() {
+  if (!initPromise) {
+    initPromise = (async () => {
+      await connectDatabase();
+      await initStore();
+    })().catch((err) => {
+      initPromise = null;
+      throw err;
+    });
+  }
+  return initPromise;
+}
+
+// Root status route for quick deployment verification
+app.get('/', (_req, res) => {
+  res.json({
+    success: true,
+    service: 'HomieArena API',
+    status: 'ok',
+    health: '/api/health',
+  });
+});
+
 // Global rate limit for API routes
 app.use('/api', apiLimiter);
+
+// Ensure database & store are initialized (essential for Vercel serverless cold starts)
+app.use('/api', async (_req, _res, next) => {
+  try {
+    await ensureInitialized();
+    return next();
+  } catch (err) {
+    return next(err);
+  }
+});
 
 // Health check
 app.get('/api/health', (_req, res) => {
@@ -88,8 +128,7 @@ app.use(errorHandler);
 let server;
 
 async function startServer() {
-  await connectDatabase();
-  await initStore();
+  await ensureInitialized();
 
   server = app.listen(env.port, () => {
     console.log(`[HomieArena] Secure API listening on http://localhost:${env.port} (${env.nodeEnv})`);
@@ -108,10 +147,17 @@ async function shutdown(signal) {
   }
 }
 
-process.on('SIGINT', () => shutdown('SIGINT'));
-process.on('SIGTERM', () => shutdown('SIGTERM'));
+const isMainModule =
+  process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 
-startServer().catch((err) => {
-  console.error('[HomieArena] Fatal startup error:', err);
-  process.exit(1);
-});
+if (!env.isVercel && isMainModule) {
+  process.on('SIGINT', () => shutdown('SIGINT'));
+  process.on('SIGTERM', () => shutdown('SIGTERM'));
+
+  startServer().catch((err) => {
+    console.error('[HomieArena] Fatal startup error:', err);
+    process.exit(1);
+  });
+}
+
+export default app;

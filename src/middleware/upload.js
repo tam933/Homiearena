@@ -4,7 +4,15 @@ import path from 'node:path';
 import multer from 'multer';
 import { env } from '../config/env.js';
 
-fs.mkdirSync(env.uploadsDir, { recursive: true });
+function ensureUploadsDir() {
+  try {
+    fs.mkdirSync(env.uploadsDir, { recursive: true });
+  } catch (err) {
+    console.warn(`[Upload] Could not create uploads dir (${env.uploadsDir}): ${err.message}`);
+  }
+}
+
+ensureUploadsDir();
 
 const MIME_EXTENSIONS = {
   'image/jpeg': '.jpg',
@@ -14,6 +22,7 @@ const MIME_EXTENSIONS = {
 
 const storage = multer.diskStorage({
   destination: (_req, _file, cb) => {
+    ensureUploadsDir();
     cb(null, env.uploadsDir);
   },
   filename: (_req, file, cb) => {

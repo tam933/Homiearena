@@ -27,25 +27,29 @@ function normalizeDoc(doc) {
 }
 
 function loadJsonDb() {
-  fs.mkdirSync(env.dataDir, { recursive: true });
-  if (fs.existsSync(DB_FILE)) {
-    try {
+  try {
+    fs.mkdirSync(env.dataDir, { recursive: true });
+    if (fs.existsSync(DB_FILE)) {
       const raw = fs.readFileSync(DB_FILE, 'utf8');
       memoryDb = JSON.parse(raw);
       return memoryDb;
-    } catch {
-      // Corrupt file fallback — recreate
     }
+  } catch {
+    // Corrupt file or read-only filesystem fallback — recreate in memory
   }
   return null;
 }
 
 function saveJsonDb() {
   if (!memoryDb) return;
-  fs.mkdirSync(env.dataDir, { recursive: true });
-  const tmpFile = `${DB_FILE}.tmp`;
-  fs.writeFileSync(tmpFile, JSON.stringify(memoryDb, null, 2), 'utf8');
-  fs.renameSync(tmpFile, DB_FILE);
+  try {
+    fs.mkdirSync(env.dataDir, { recursive: true });
+    const tmpFile = `${DB_FILE}.tmp`;
+    fs.writeFileSync(tmpFile, JSON.stringify(memoryDb, null, 2), 'utf8');
+    fs.renameSync(tmpFile, DB_FILE);
+  } catch (err) {
+    console.warn(`[DB] Could not persist JSON store to disk: ${err.message}`);
+  }
 }
 
 export async function initStore() {

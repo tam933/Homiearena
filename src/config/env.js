@@ -11,6 +11,7 @@ const ROOT_DIR = path.resolve(__dirname, '..', '..');
 dotenv.config({ path: path.join(ROOT_DIR, '.env') });
 
 const isProd = process.env.NODE_ENV === 'production';
+const isVercel = Boolean(process.env.VERCEL);
 
 // In development, persist a generated secret locally so restarts keep sessions valid
 // without ever committing a hardcoded static secret to source code.
@@ -34,7 +35,7 @@ function resolveJwtSecret() {
 
 const allowedOrigins = (process.env.CLIENT_URL || 'http://localhost:5173')
   .split(',')
-  .map((o) => o.trim())
+  .map((o) => o.trim().replace(/\/+$/, ''))
   .filter(Boolean);
 
 // Include common local Vite dev origins during development
@@ -46,6 +47,7 @@ if (!isProd) {
 
 export const env = {
   isProd,
+  isVercel,
   nodeEnv: process.env.NODE_ENV || 'development',
   port: Number(process.env.PORT) || 5000,
   jwtSecret: resolveJwtSecret(),
@@ -53,8 +55,8 @@ export const env = {
   mongoUri: process.env.MONGO_URI || '',
   allowedOrigins,
   rootDir: ROOT_DIR,
-  uploadsDir: path.join(ROOT_DIR, 'uploads'),
-  dataDir: path.join(ROOT_DIR, 'src', 'data'),
+  uploadsDir: isVercel ? path.join('/tmp', 'homiearena-uploads') : path.join(ROOT_DIR, 'uploads'),
+  dataDir: isVercel ? path.join('/tmp', 'homiearena-data') : path.join(ROOT_DIR, 'src', 'data'),
   razorpayKeyId: process.env.RAZORPAY_KEY_ID || '',
   razorpayKeySecret: process.env.RAZORPAY_KEY_SECRET || '',
   smtp: {
