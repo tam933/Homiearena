@@ -1,0 +1,6 @@
+.env
+.dev-jwt-secret
+node_modules/
+uploads/*
+!uploads/.gitkeep
+src/data/db.json
