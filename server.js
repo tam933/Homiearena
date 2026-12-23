@@ -30,11 +30,14 @@ app.use(
   })
 );
 
-// Explicit CORS origin allowlist
+// Explicit CORS origin allowlist (plus any localhost/127.0.0.1 port in development)
+const isLocalDevOrigin = (origin) =>
+  !env.isProd && /^https?:\/\/(localhost|127\.0\.0\.1|\[\::1\])(:\d+)?$/i.test(origin);
+
 app.use(
   cors({
     origin(origin, callback) {
-      if (!origin || env.allowedOrigins.includes(origin)) {
+      if (!origin || env.allowedOrigins.includes(origin) || isLocalDevOrigin(origin)) {
         return callback(null, true);
       }
       return callback(new Error(`Origin not allowed by CORS: ${origin}`));
