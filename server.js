@@ -32,13 +32,12 @@ app.use(
   })
 );
 
-// Explicit CORS origin allowlist (plus project production/preview Vercel URLs and localhost in dev)
+// Explicit CORS origin allowlist (plus project preview Vercel URLs for tam933's projects and localhost in dev)
 const isLocalDevOrigin = (origin) =>
   !env.isProd && /^https?:\/\/(localhost|127\.0\.0\.1|\[\::1\])(:\d+)?$/i.test(origin);
 
 const isAllowedProjectOrigin = (origin) =>
-  origin === 'https://arenaclient.vercel.app' ||
-  /^https:\/\/arenaclient-[a-z0-9-]+-tam933s-projects\.vercel\.app$/i.test(origin);
+  /^https:\/\/[a-z0-9-]+-tam933s-projects\.vercel\.app$/i.test(origin);
 
 app.use(
   cors({
