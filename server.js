@@ -32,15 +32,24 @@ app.use(
   })
 );
 
-// Explicit CORS origin allowlist (plus any localhost/127.0.0.1 port in development)
+// Explicit CORS origin allowlist (plus project production/preview Vercel URLs and localhost in dev)
 const isLocalDevOrigin = (origin) =>
   !env.isProd && /^https?:\/\/(localhost|127\.0\.0\.1|\[\::1\])(:\d+)?$/i.test(origin);
+
+const isAllowedProjectOrigin = (origin) =>
+  origin === 'https://arenaclient.vercel.app' ||
+  /^https:\/\/arenaclient-[a-z0-9-]+-tam933s-projects\.vercel\.app$/i.test(origin);
 
 app.use(
   cors({
     origin(origin, callback) {
       const normalized = origin ? origin.replace(/\/+$/, '') : '';
-      if (!normalized || env.allowedOrigins.includes(normalized) || isLocalDevOrigin(normalized)) {
+      if (
+        !normalized ||
+        env.allowedOrigins.includes(normalized) ||
+        isAllowedProjectOrigin(normalized) ||
+        isLocalDevOrigin(normalized)
+      ) {
         return callback(null, true);
       }
       const corsErr = new Error(`Origin not allowed by CORS: ${origin}`);
