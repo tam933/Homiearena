@@ -37,6 +37,7 @@ const isLocalDevOrigin = (origin) =>
   !env.isProd && /^https?:\/\/(localhost|127\.0\.0\.1|\[\::1\])(:\d+)?$/i.test(origin);
 
 const isAllowedProjectOrigin = (origin) =>
+  origin === 'https://arenaclient-three.vercel.app' ||
   /^https:\/\/[a-z0-9-]+-tam933s-projects\.vercel\.app$/i.test(origin);
 
 app.use(
